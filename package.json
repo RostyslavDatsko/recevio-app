@@ -1,0 +1,14 @@
+{
+  "name": "recevio-app",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.25.1",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.25.1"
+}
