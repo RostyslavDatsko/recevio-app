@@ -1,0 +1,15 @@
+{
+  "name": "@app/db",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node-pg-migrate --migrations-dir migrations --envPath ../../.env"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "node-pg-migrate": "^9.0.0"
+  }
+}
