@@ -2,7 +2,10 @@
   "name": "recevio-app",
   "private": true,
   "type": "module",
-  "scripts": {},
+  "scripts": {
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
