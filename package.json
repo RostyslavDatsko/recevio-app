@@ -7,7 +7,8 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:db": "pnpm --filter @app/db test:db",
-    "db:migrate": "pnpm --filter @app/db migrate up"
+    "db:migrate": "pnpm --filter @app/db migrate up",
+    "deps:check": "depcruise packages --config .dependency-cruiser.mjs"
   },
   "devEngines": {
     "packageManager": {
@@ -19,6 +20,7 @@
   "packageManager": "pnpm@12.25.1",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "dependency-cruiser": "^18.9.0",
     "eslint": "^10.16.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"
