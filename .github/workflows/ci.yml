@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    # A throwaway Postgres just for this run.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: recevio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://app:app@localhost:5432/recevio
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # takes the pnpm version from packageManager
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm deps:check
+      - run: pnpm db:migrate
+      - run: pnpm test:db # constraints live in the database
+      - run: pnpm --filter @app/db migrate down 5 # every down works too
+      - run: pnpm db:migrate
+      - run: pnpm queue:schema
