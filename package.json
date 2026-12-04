@@ -6,6 +6,7 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
+    "test:db": "pnpm --filter @app/db test:db",
     "db:migrate": "pnpm --filter @app/db migrate up"
   },
   "devEngines": {

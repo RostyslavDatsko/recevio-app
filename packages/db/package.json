@@ -3,13 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "migrate": "node-pg-migrate --migrations-dir migrations --envPath ../../.env"
+    "migrate": "node-pg-migrate --migrations-dir migrations --envPath ../../.env",
+    "typecheck": "tsc --noEmit",
+    "test:db": "vitest run"
   },
   "dependencies": {
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
-    "node-pg-migrate": "^9.0.0"
+    "node-pg-migrate": "^9.0.0",
+    "vitest": "^5.1.2"
   }
 }
