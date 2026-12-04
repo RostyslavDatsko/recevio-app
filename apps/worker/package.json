@@ -1,0 +1,15 @@
+{
+  "name": "@app/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "queue:schema": "node --env-file-if-exists=../../.env src/install-queue-schema.ts"
+  },
+  "dependencies": {
+    "graphile-worker": "^0.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
+}
