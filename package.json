@@ -7,8 +7,10 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:db": "pnpm --filter @app/db test:db",
+    "test:s3": "pnpm --filter @app/storage test:s3",
     "db:migrate": "pnpm --filter @app/db migrate up",
     "queue:schema": "pnpm --filter @app/worker queue:schema",
+    "storage:setup": "pnpm --filter @app/storage run create-bucket",
     "deps:check": "depcruise apps packages --config .dependency-cruiser.mjs"
   },
   "devEngines": {

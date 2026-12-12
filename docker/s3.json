@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "recevio-dev",
+      "credentials": [{ "accessKey": "recevio", "secretKey": "recevio-dev-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
