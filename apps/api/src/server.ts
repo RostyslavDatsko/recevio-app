@@ -1,4 +1,5 @@
-import { createPool, createUsers } from '@app/db';
+import { createPool, createReceipts, createUsers } from '@app/db';
+import { createStorage, storageConfigFromEnv } from '@app/storage';
 import { createRemoteJWKSet } from 'jose';
 import { buildApp } from './app.ts';
 
@@ -18,6 +19,8 @@ const app = buildApp({
     keys: createRemoteJWKSet(new URL(requireEnv('OIDC_JWKS_URL'))),
   },
   users: createUsers(db),
+  receipts: createReceipts(db),
+  storage: createStorage(storageConfigFromEnv()),
 });
 app.addHook('onClose', () => db.end()); // when the server stops, I close the database connections
 
