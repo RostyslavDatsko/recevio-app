@@ -1,3 +1,4 @@
+import { createPool, createUsers } from '@app/db';
 import { createRemoteJWKSet } from 'jose';
 import { buildApp } from './app.ts';
 
@@ -7,6 +8,8 @@ function requireEnv(name: string): string {
   return value;
 }
 
+const db = createPool(requireEnv('DATABASE_URL'));
+
 const app = buildApp({
   logger: true,
   auth: {
@@ -14,7 +17,10 @@ const app = buildApp({
     audience: requireEnv('OIDC_AUDIENCE'),
     keys: createRemoteJWKSet(new URL(requireEnv('OIDC_JWKS_URL'))),
   },
+  users: createUsers(db),
 });
+app.addHook('onClose', () => db.end()); // when the server stops, I close the database connections
+
 const port = Number(process.env.PORT ?? 3000);
 
 await app.listen({ port });

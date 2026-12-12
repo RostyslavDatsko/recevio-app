@@ -1,3 +1,4 @@
+import type { Users } from '@app/db';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
@@ -9,7 +10,17 @@ const provider = await generateKeyPair('RS256');
 const stranger = await generateKeyPair('RS256');
 const keys = createLocalJWKSet({ keys: [await exportJWK(provider.publicKey)] });
 
-const app = buildApp({ auth: { issuer, audience, keys } });
+// A fake users table instead of Postgres: it writes down who it was asked about
+// and makes up an id, so these tests run without a database.
+const askedFor: string[] = [];
+const users: Users = {
+  idForSubject(subject) {
+    askedFor.push(subject);
+    return Promise.resolve(`our-id-for-${subject}`);
+  },
+};
+
+const app = buildApp({ auth: { issuer, audience, keys }, users });
 afterAll(() => app.close());
 
 function makeToken(
@@ -42,11 +53,20 @@ describe('GET /health', () => {
 });
 
 describe('GET /v1/me', () => {
-  it('returns the user id from a valid token', async () => {
+  it('returns our user id for a valid token', async () => {
     const response = await getMe(await makeToken());
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ userId: 'user_123' });
+    expect(response.json()).toEqual({ userId: 'our-id-for-user_123' });
+  });
+
+  it('never looks up users for a rejected token', async () => {
+    askedFor.length = 0;
+
+    await getMe();
+    await getMe(await makeToken({ key: stranger.privateKey }));
+
+    expect(askedFor).toEqual([]);
   });
 
   it('rejects a request without a token', async () => {
