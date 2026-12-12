@@ -23,9 +23,10 @@ afterEach(async () => {
 });
 
 async function newUser(email: string): Promise<string> {
+  // every user needs a login id now, so I make one up from the email
   const { rows } = await client.query<{ id: string }>(
-    'insert into users (email) values ($1) returning id',
-    [email],
+    'insert into users (auth_subject, email) values ($1, $2) returning id',
+    [`test|${email}`, email],
   );
   return rows[0]!.id;
 }

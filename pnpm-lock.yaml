@@ -203,6 +203,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@app/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       fastify:
         specifier: ^5.12.8
         version: 5.12.8

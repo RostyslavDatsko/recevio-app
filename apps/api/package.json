@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@app/db": "workspace:*",
     "fastify": "^5.12.8",
     "jose": "^6.3.0"
   },
