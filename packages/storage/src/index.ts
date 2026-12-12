@@ -1,4 +1,4 @@
-import { CreateBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CreateBucketCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export type StorageConfig = {
@@ -13,6 +13,9 @@ export type Storage = {
   // A link that lets the client PUT exactly this photo (same size, same SHA-256)
   // to this key. It stops working after 5 minutes.
   uploadUrl(photo: { key: string; size: number; sha256: string }): Promise<string>;
+  // The SHA-256 of a photo that is already in S3, or undefined if nobody uploaded it yet.
+  // I read it from S3 itself, so I never have to trust what the client says.
+  photoSha256(key: string): Promise<string | undefined>;
 };
 
 const LINK_LIFETIME_SECONDS = 5 * 60;
@@ -57,6 +60,20 @@ export function createStorage(config: StorageConfig): Storage {
         ChecksumSHA256: Buffer.from(sha256, 'hex').toString('base64'),
       });
       return getSignedUrl(s3, command, { expiresIn: LINK_LIFETIME_SECONDS });
+    },
+
+    async photoSha256(key) {
+      try {
+        const photo = await s3.send(
+          new HeadObjectCommand({ Bucket: config.bucket, Key: key, ChecksumMode: 'ENABLED' }),
+        );
+        // every photo goes up through uploadUrl, which always signs a SHA-256
+        if (!photo.ChecksumSHA256) throw new Error(`Photo ${key} has no SHA-256`);
+        return Buffer.from(photo.ChecksumSHA256, 'base64').toString('hex');
+      } catch (error) {
+        if ((error as { name?: string }).name === 'NotFound') return undefined;
+        throw error;
+      }
     },
   };
 }

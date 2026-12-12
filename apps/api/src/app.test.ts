@@ -22,20 +22,33 @@ const users: Users = {
 };
 
 // A fake receipts table: the only photo it knows is knownPhoto, sent earlier by user_123.
+// It also writes down every receipt it was asked to save.
 const knownPhoto = 'ab'.repeat(32);
+const submitted: Parameters<Receipts['submit']>[0][] = [];
 const receipts: Receipts = {
   idForPhoto(userId, sha256) {
     const found = userId === 'our-id-for-user_123' && sha256 === knownPhoto;
     return Promise.resolve(found ? 'receipt-from-before' : undefined);
   },
+  submit(receipt) {
+    submitted.push(receipt);
+    return Promise.resolve({ receiptId: receipt.receiptId, status: 'uploaded' });
+  },
 };
 
 // A fake S3: it writes down what it was asked to sign and makes up a link.
+// The only photo already in it is uploadedPhoto, under uploadedKey.
+const uploadedId = '0193b4a0-7c3e-7d2a-9f1e-3b5c8d9e0a2b';
+const uploadedKey = `receipts/our-id-for-user_123/${uploadedId}.jpg`;
+const uploadedPhoto = 'ef'.repeat(32);
 const signed: { key: string; size: number; sha256: string }[] = [];
 const storage: Storage = {
   uploadUrl(photo) {
     signed.push(photo);
     return Promise.resolve(`https://s3.test/${photo.key}?signature=fake`);
+  },
+  photoSha256(key) {
+    return Promise.resolve(key === uploadedKey ? uploadedPhoto : undefined);
   },
 };
 
@@ -162,5 +175,45 @@ describe('POST /v1/uploads', () => {
 
   it('needs a token', async () => {
     expect((await postUpload(newPhoto)).statusCode).toBe(401);
+  });
+});
+
+describe('POST /v1/receipts/:id/submit', () => {
+  async function submit(receiptId: string, token?: string) {
+    return app.inject({
+      method: 'POST',
+      url: `/v1/receipts/${receiptId}/submit`,
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+  }
+
+  it('saves an uploaded photo as a receipt', async () => {
+    submitted.length = 0;
+
+    const response = await submit(uploadedId, await makeToken());
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ receiptId: uploadedId, status: 'uploaded' });
+    // the SHA-256 comes from S3, the client never sent one
+    expect(submitted).toEqual([
+      { userId: 'our-id-for-user_123', receiptId: uploadedId, imageKey: uploadedKey, sha256: uploadedPhoto },
+    ]);
+  });
+
+  it('asks to upload the photo first', async () => {
+    submitted.length = 0;
+
+    const response = await submit('0193b4a0-7c3e-7d2a-9f1e-3b5c8d9e0a3c', await makeToken());
+
+    expect(response.statusCode).toBe(409);
+    expect(submitted).toEqual([]);
+  });
+
+  it('rejects a receipt id that is not a UUIDv7', async () => {
+    expect((await submit('not-a-uuid', await makeToken())).statusCode).toBe(400);
+  });
+
+  it('needs a token', async () => {
+    expect((await submit(uploadedId)).statusCode).toBe(401);
   });
 });

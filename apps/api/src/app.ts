@@ -21,6 +21,15 @@ const UploadRequest = z.object({
   size: z.number().int().positive().max(15 * 1024 * 1024), // I never take photos over 15 MB
 });
 
+// The receipt id in the address, e.g. /v1/receipts/{id}/submit. Same UUIDv7 as above.
+const ReceiptParams = z.object({ id: z.uuid({ version: 'v7' }) });
+
+// Where a person's photo lives in S3. The user id is in the key,
+// so nobody can write over someone else's photo.
+function photoKey(userId: string, receiptId: string) {
+  return `receipts/${userId}/${receiptId}.jpg`;
+}
+
 type AppOptions = {
   auth: AuthOptions;
   users: Users;
@@ -61,10 +70,25 @@ export function buildApp(options: AppOptions) {
     const existing = await options.receipts.idForPhoto(request.userId, sha256);
     if (existing) return { status: 'exists', receiptId: existing };
 
-    // the user id is in the key, so nobody can write over someone else's photo
-    const key = `receipts/${request.userId}/${receiptId}.jpg`;
+    const key = photoKey(request.userId, receiptId);
     const uploadUrl = await options.storage.uploadUrl({ key, size, sha256 });
     return { status: 'upload', receiptId, uploadUrl };
+  });
+
+  // The client says "the photo is uploaded". I save the receipt and queue the AI job.
+  app.post('/v1/receipts/:id/submit', async (request, reply) => {
+    const params = ReceiptParams.safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: 'Bad request' });
+    const receiptId = params.data.id;
+    const imageKey = photoKey(request.userId, receiptId);
+
+    // I take the SHA-256 from S3, not from the client: S3 checked it when the photo went up
+    const sha256 = await options.storage.photoSha256(imageKey);
+    if (!sha256) return reply.code(409).send({ error: 'Upload the photo first' });
+
+    const receipt = await options.receipts.submit({ userId: request.userId, receiptId, imageKey, sha256 });
+    // 202 = accepted: the AI reads the receipt later, in the background
+    return reply.code(202).send(receipt);
   });
 
   return app;

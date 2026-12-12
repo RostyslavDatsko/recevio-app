@@ -1,6 +1,6 @@
 import pg from 'pg';
 
-export { createReceipts, type Receipts } from './receipts.ts';
+export { createReceipts, type Receipts, type SubmittedReceipt } from './receipts.ts';
 export { createUsers, type Users } from './users.ts';
 
 // One shared pool of database connections for the whole app.
