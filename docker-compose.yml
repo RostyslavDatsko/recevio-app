@@ -1,4 +1,4 @@
-# Local Postgres for development. Start: docker compose up -d
+# Local Postgres and S3 for development. Start: docker compose up -d
 services:
   db:
     image: postgres:17
@@ -11,5 +11,16 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  # S3-compatible storage for receipt photos; stands in for AWS S3 on my machine
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    command: server -dir=/data -s3 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - '8333:8333'
+    volumes:
+      - s3data:/data
+      - ./docker/s3.json:/etc/seaweedfs/s3.json:ro
+
 volumes:
   pgdata:
+  s3data:
