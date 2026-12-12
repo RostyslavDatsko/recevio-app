@@ -47,9 +47,9 @@ jobs:
       - run: pnpm test
       - run: pnpm deps:check
       - run: pnpm db:migrate
+      - run: pnpm queue:schema # before test:db: submit puts jobs in this queue
       - run: pnpm test:db # constraints live in the database
       - run: pnpm --filter @app/db migrate down 6 # every down works too (6 = all migrations)
       - run: pnpm db:migrate
-      - run: pnpm queue:schema
       - run: pnpm storage:setup
       - run: pnpm test:s3 # the upload link lets in only the right photo

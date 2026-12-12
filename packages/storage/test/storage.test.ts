@@ -55,3 +55,18 @@ describe('storage.uploadUrl', () => {
     expect(response.status).toBe(403); // the size is part of the signature
   });
 });
+
+describe('storage.photoSha256', () => {
+  it('reads the SHA-256 of an uploaded photo from S3', async () => {
+    const photo = fakePhoto(1000, 3);
+    const key = `test/${randomUUID()}.jpg`;
+    const url = await storage.uploadUrl({ key, size: photo.size, sha256: photo.sha256 });
+    await fetch(url, { method: 'PUT', body: photo.bytes });
+
+    expect(await storage.photoSha256(key)).toBe(photo.sha256);
+  });
+
+  it('finds nothing where no photo was uploaded', async () => {
+    expect(await storage.photoSha256(`test/${randomUUID()}.jpg`)).toBeUndefined();
+  });
+});

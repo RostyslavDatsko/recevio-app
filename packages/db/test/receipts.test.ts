@@ -1,5 +1,5 @@
-// My checks for finding a receipt by its photo. They need a real database:
-// I run pnpm db:migrate first, then pnpm test:db.
+// My checks for receipts. They need a real database with the job queue in it:
+// I run pnpm db:migrate and pnpm queue:schema first, then pnpm test:db.
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createReceipts, createUsers } from '../src/index.ts';
@@ -56,5 +56,51 @@ describe('receipts.idForPhoto', () => {
     await newReceipt(alice, photo);
 
     expect(await receipts.idForPhoto(bob, photo)).toBeUndefined();
+  });
+});
+
+// graphile-worker hides job payloads from its public view, so I peek at its own table.
+async function queuedJobs() {
+  const { rows } = await client.query<{ payload: unknown }>(
+    `select job.payload from graphile_worker._private_jobs job
+     join graphile_worker._private_tasks task on task.id = job.task_id
+     where task.identifier = 'extract_receipt'`,
+  );
+  return rows.map((row) => row.payload);
+}
+
+describe('receipts.submit', () => {
+  const receiptId = '0193b4a0-7c3e-7d2a-9f1e-3b5c8d9e0a1f';
+
+  it('saves the receipt and queues one job to read it', async () => {
+    const alice = await users.idForSubject('user_alice');
+
+    const saved = await receipts.submit({ userId: alice, receiptId, imageKey: 'receipts/a.jpg', sha256: photo });
+
+    expect(saved).toEqual({ receiptId, status: 'uploaded' });
+    expect(await receipts.idForPhoto(alice, photo)).toBe(receiptId);
+    expect(await queuedJobs()).toEqual([{ userId: alice, receiptId }]);
+  });
+
+  it('keeps one receipt and one job when the client sends submit twice', async () => {
+    const alice = await users.idForSubject('user_alice');
+    const receipt = { userId: alice, receiptId, imageKey: 'receipts/a.jpg', sha256: photo };
+
+    await receipts.submit(receipt);
+    const again = await receipts.submit(receipt);
+
+    expect(again).toEqual({ receiptId, status: 'uploaded' });
+    expect(await queuedJobs()).toHaveLength(1);
+  });
+
+  it('returns the first receipt when the same photo comes under a new id', async () => {
+    const alice = await users.idForSubject('user_alice');
+    await receipts.submit({ userId: alice, receiptId, imageKey: 'receipts/a.jpg', sha256: photo });
+
+    const otherId = '0193b4a0-7c3e-7d2a-9f1e-3b5c8d9e0aff';
+    const again = await receipts.submit({ userId: alice, receiptId: otherId, imageKey: 'receipts/b.jpg', sha256: photo });
+
+    expect(again).toEqual({ receiptId, status: 'uploaded' });
+    expect(await queuedJobs()).toHaveLength(1);
   });
 });
