@@ -11,6 +11,7 @@
     "test:db": "vitest run"
   },
   "dependencies": {
+    "@app/schema": "workspace:*",
     "pg": "^8.23.1"
   },
   "devDependencies": {

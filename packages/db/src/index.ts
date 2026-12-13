@@ -1,5 +1,6 @@
 import pg from 'pg';
 
+export { createExtractions, type Extractions } from './extractions.ts';
 export { createReceipts, type Receipts, type SubmittedReceipt } from './receipts.ts';
 export { createUsers, type Users } from './users.ts';
 
