@@ -240,6 +240,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@app/schema':
+        specifier: workspace:*
+        version: link:../schema
       pg:
         specifier: ^8.23.1
         version: 8.23.1
