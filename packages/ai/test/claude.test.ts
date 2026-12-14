@@ -1,8 +1,8 @@
 // My checks for how I read Claude's answer. A fake stands in for the API: no calls, no cost.
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import type { ReceiptV1 } from '@app/schema';
 import { describe, expect, it } from 'vitest';
-import { createClaudeExtractor, type ClaudeRequest } from '../src/index.ts';
+import { claudeApi, createClaudeExtractor, type ClaudeRequest } from '../src/index.ts';
 
 type Answer = Anthropic.Beta.Messages.BetaMessage;
 
@@ -104,5 +104,32 @@ describe('createClaudeExtractor', () => {
     const extractor = createClaudeExtractor(() => Promise.reject(new Error('529 overloaded')));
 
     await expect(extractor.extract(photo, 'haiku')).rejects.toThrow('529 overloaded');
+  });
+});
+
+
+describe('claudeApi', () => {
+  it('sends my request to the Messages API, with the beta as a header', async () => {
+    // A real SDK client, but the fetch is mine: the request never leaves this computer
+    const sent: Request[] = [];
+    const client = new Anthropic({
+      apiKey: 'test-key-not-real',
+      maxRetries: 0,
+      fetch: (input, init) => {
+        sent.push(new Request(input, init));
+        return Promise.resolve(Response.json(answer({ model: 'claude-sonnet-5-5' })));
+      },
+    });
+    const extractor = createClaudeExtractor(claudeApi(client));
+
+    const result = await extractor.extract(photo, 'sonnet');
+
+    const request = sent[0]!;
+    const body = (await request.json()) as Record<string, unknown>;
+    expect(new URL(request.url).pathname).toBe('/v1/messages');
+    expect(request.headers.get('anthropic-beta')).toContain('server-side-fallback-2026-07-01');
+    expect(body).toMatchObject({ model: 'claude-sonnet-5-5', fallbacks: 'default' });
+    expect(body).not.toHaveProperty('betas'); // the SDK moved it into the header
+    expect(result).toMatchObject({ ok: true, model: 'claude-sonnet-5-5', receipt: groceries });
   });
 });

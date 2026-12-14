@@ -53,3 +53,4 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm storage:setup
       - run: pnpm test:s3 # the upload link lets in only the right photo
+      - run: pnpm test:worker # one receipt all the way: S3, queue, worker, done (the AI is a fake)

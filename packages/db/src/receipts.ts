@@ -40,7 +40,10 @@ export function createReceipts(db: Pick<pg.Pool, 'query'>): Receipts {
          from new_receipt,
               graphile_worker.add_job(
                 'extract_receipt',
-                json_build_object('userId', $1::uuid, 'receiptId', new_receipt.id)
+                json_build_object('userId', $1::uuid, 'receiptId', new_receipt.id),
+                -- 5 tries, not the queue's usual 25: a network blip is survived,
+                -- and a hopeless receipt ends as failed in minutes, not days
+                max_attempts => 5
               )`,
         [userId, receiptId, imageKey, sha256],
       );

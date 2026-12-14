@@ -3,14 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --dir test",
+    "test:e2e": "vitest run --dir e2e",
     "queue:schema": "node --env-file-if-exists=../../.env src/install-queue-schema.ts"
   },
   "dependencies": {
     "@app/ai": "workspace:*",
     "@app/db": "workspace:*",
     "@app/schema": "workspace:*",
+    "@app/storage": "workspace:*",
     "graphile-worker": "^0.18.1",
     "sharp": "^0.35.6"
   },

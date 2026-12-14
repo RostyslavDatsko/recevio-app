@@ -1,4 +1,4 @@
-import { CreateBucketCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CreateBucketCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export type StorageConfig = {
@@ -16,6 +16,8 @@ export type Storage = {
   // The SHA-256 of a photo that is already in S3, or undefined if nobody uploaded it yet.
   // I read it from S3 itself, so I never have to trust what the client says.
   photoSha256(key: string): Promise<string | undefined>;
+  // The photo's bytes, for the worker. No photo is an error: the receipt says it's there.
+  readPhoto(key: string): Promise<Uint8Array>;
 };
 
 const LINK_LIFETIME_SECONDS = 5 * 60;
@@ -74,6 +76,12 @@ export function createStorage(config: StorageConfig): Storage {
         if ((error as { name?: string }).name === 'NotFound') return undefined;
         throw error;
       }
+    },
+
+    async readPhoto(key) {
+      const photo = await s3.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+      if (!photo.Body) throw new Error(`Photo ${key} came back empty`);
+      return photo.Body.transformToByteArray();
     },
   };
 }
