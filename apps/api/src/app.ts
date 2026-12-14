@@ -34,7 +34,7 @@ type AppOptions = {
   auth: AuthOptions;
   users: Users;
   receipts: Receipts;
-  storage: Storage;
+  storage: Pick<Storage, 'uploadUrl' | 'photoSha256'>; // the API only lets photos in, the worker reads them
   logger?: boolean;
 };
 

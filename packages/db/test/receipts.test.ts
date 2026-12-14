@@ -103,4 +103,16 @@ describe('receipts.submit', () => {
     expect(again).toEqual({ receiptId, status: 'uploaded' });
     expect(await queuedJobs()).toHaveLength(1);
   });
+
+  it('gives the job 5 attempts', async () => {
+    const alice = await users.idForSubject('user_alice');
+
+    await receipts.submit({ userId: alice, receiptId, imageKey: 'receipts/a.jpg', sha256: photo });
+
+    const { rows } = await client.query<{ max_attempts: number }>(
+      `select max_attempts from graphile_worker.jobs where task_identifier = 'extract_receipt'`,
+    );
+    expect(rows).toEqual([{ max_attempts: 5 }]);
+  });
 });
+

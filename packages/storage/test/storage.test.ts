@@ -70,3 +70,18 @@ describe('storage.photoSha256', () => {
     expect(await storage.photoSha256(`test/${randomUUID()}.jpg`)).toBeUndefined();
   });
 });
+
+describe('storage.readPhoto', () => {
+  it('gives back the exact bytes of an uploaded photo', async () => {
+    const photo = fakePhoto(1000, 4);
+    const key = `test/${randomUUID()}.jpg`;
+    const url = await storage.uploadUrl({ key, size: photo.size, sha256: photo.sha256 });
+    await fetch(url, { method: 'PUT', body: photo.bytes });
+
+    expect(await storage.readPhoto(key)).toEqual(photo.bytes);
+  });
+
+  it('fails where no photo was uploaded', async () => {
+    await expect(storage.readPhoto(`test/${randomUUID()}.jpg`)).rejects.toMatchObject({ name: 'NoSuchKey' });
+  });
+});

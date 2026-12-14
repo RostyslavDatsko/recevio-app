@@ -42,7 +42,7 @@ const uploadedId = '0193b4a0-7c3e-7d2a-9f1e-3b5c8d9e0a2b';
 const uploadedKey = `receipts/our-id-for-user_123/${uploadedId}.jpg`;
 const uploadedPhoto = 'ef'.repeat(32);
 const signed: { key: string; size: number; sha256: string }[] = [];
-const storage: Storage = {
+const storage: Pick<Storage, 'uploadUrl' | 'photoSha256'> = {
   uploadUrl(photo) {
     signed.push(photo);
     return Promise.resolve(`https://s3.test/${photo.key}?signature=fake`);

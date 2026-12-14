@@ -1,4 +1,4 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { ReceiptV1 } from '@app/schema';
 import type { Extraction, ReceiptExtractor } from './extractor.ts';
 import { buildRequest, type ClaudeRequest } from './request.ts';
@@ -6,6 +6,12 @@ import { buildRequest, type ClaudeRequest } from './request.ts';
 // The one SDK call I need. The worker gives the real client's call here, tests give a fake.
 export type SendToClaude = (request: ClaudeRequest) => Promise<Anthropic.Beta.Messages.BetaMessage>;
 
+// The real call, through the SDK. new Anthropic() finds the key by itself:
+// ANTHROPIC_API_KEY, or the profile that `ant auth login` saved.
+// Tests pass their own client, so nothing leaves the computer.
+export function claudeApi(client = new Anthropic()): SendToClaude {
+  return (request) => client.beta.messages.create(request);
+}
 export function createClaudeExtractor(send: SendToClaude): ReceiptExtractor {
   return {
     async extract(image, tier) {

@@ -237,6 +237,9 @@ importers:
       '@app/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@app/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       graphile-worker:
         specifier: ^0.18.1
         version: 0.18.1(supports-color@7.2.0)(typescript@6.0.3)
