@@ -8,7 +8,7 @@ export type ExtractionRun = {
   receiptId: string;
   model: string;
   rawOutput?: unknown; // the model's answer as it came, token counts included
-  error?: string; // what went wrong, if the call itself failed
+  error?: string; // why this try gave no receipt: an unusable answer, or sums that don't add up
 };
 
 // What the worker does to a receipt while it reads it with AI.
