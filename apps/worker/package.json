@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir test",
     "test:e2e": "vitest run --dir e2e",
+    "try-receipt": "node --env-file-if-exists=../../.env src/try-receipt.ts",
     "queue:schema": "node --env-file-if-exists=../../.env src/install-queue-schema.ts"
   },
   "dependencies": {
