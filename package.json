@@ -9,6 +9,7 @@
     "test:db": "pnpm --filter @app/db test:db",
     "test:s3": "pnpm --filter @app/storage test:s3",
     "test:worker": "pnpm --filter @app/worker test:e2e",
+    "try-receipt": "pnpm --filter @app/worker try-receipt",
     "db:migrate": "pnpm --filter @app/db migrate up",
     "queue:schema": "pnpm --filter @app/worker queue:schema",
     "storage:setup": "pnpm --filter @app/storage run create-bucket",
